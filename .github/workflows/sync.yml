@@ -1,0 +1,37 @@
+name: sync-mirrorlist
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch upstream mirrorlist
+        run: |
+          curl -sSfL -o mirrorlist \
+            "https://gitlab.archlinux.org/archlinux/packaging/packages/pacman-mirrorlist/-/raw/main/mirrorlist"
+
+      - name: Extract domains
+        run: |
+          cat mirrorlist | cut -d "/" -f 3 | grep -v "#" | grep -v '^$' > mirrorlist-domains.txt
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet mirrorlist mirrorlist-domains.txt; then
+            echo "No changes."
+            exit 0
+          fi
+          git add mirrorlist mirrorlist-domains.txt
+          git commit -m "sync: update mirrorlist ($(date -u +%Y-%m-%d))"
+          git push
