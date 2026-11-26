@@ -6,7 +6,7 @@ A daily GitHub Action fetches the upstream `mirrorlist` and extracts the mirror
 domains into `mirrorlist-domains.txt`:
 
 ```sh
-cat mirrorlist | cut -d "/" -f 3 | grep -v "#" | grep -v '^$' > mirrorlist-domains.txt
+grep -oP '(?<=//)[^/]+' mirrorlist > mirrorlist-domains.txt
 ```
 
 ## Files
